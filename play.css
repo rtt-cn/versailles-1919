@@ -1,0 +1,790 @@
+/* ============================================================================
+ *  Versailles 1919 —— 棋盘版样式
+ *  注意：地图内容按 8500×5700 棋盘像素排版，再整体 scale，
+ *        所以地图内的字号/边框都要用"棋盘像素"（大约 ×3 才是屏幕像素）
+ * ========================================================================== */
+/* ---- chrome：对齐 PoG 浅色功能风（gainsboro 顶栏 / 白侧栏 / 鞣色对话框头 / 立体按钮） ---- */
+:root{
+	--brass:#8a6a1d;
+	--pane:gainsboro;
+	--paper:whitesmoke;
+	--dialog-tan:tan;
+	--dialog-body:floralwhite;
+}
+/* 布局完全沿用平台（client.css）：主区在左、侧栏在右 212px、header 通栏。
+ * 与 PoG 一样只覆写配色，不碰 grid —— 覆写 body 网格会把 main 挤进侧栏列。 */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:slategray;color:#1a1a1a;
+	font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+
+header{background-color:gainsboro;border-bottom:1px solid black;display:grid;
+	grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:start;padding:2px 8px;position:relative;z-index:600}
+#toolbar{grid-column:1;grid-row:1}
+#actionbar.action-panel{grid-column:2;grid-row:1}
+/* 不可用的动作按钮（如 two_regions 还没选满 2 个区域时的"确认"） */
+#actionbar button:disabled,#actionbar button.disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+#actions{grid-column:1;grid-row:2}
+#prompt{grid-column:2;grid-row:2;font-size:11.5px;color:#3d4a44;min-width:0;overflow:visible;white-space:normal;line-height:1.5;padding:1px 4px}
+#actions{display:flex;gap:4px;flex:0 0 auto;align-items:center}
+#toolbar details summary{cursor:pointer;color:#333;font-size:12px}
+/* 齿轮菜单固定定位于视口左上：platform 的 menu max-height 是相对 header 的百分比，
+ * header 高度很小，菜单会被压成近零高滚动条（表现为打开卡顿/看不到项）；fixed 脱离顶栏布局流。
+ * 高度上限改为按视口算并允许兜底滚动——菜单项再多也不会"整块被裁掉"。
+ * 另：header 的 z-index 抬到 600，否则 .sp/#vp_panel 等自定义浮层会从上面盖住菜单。 */
+#toolbar details menu{position:fixed;top:46px;left:6px;width:max-content;min-width:180px;
+	max-height:calc(100vh - 54px);overflow-y:auto;overflow-x:hidden;
+}
+/* 菜单开关项勾选态（PoG play.css 同款）：✓ 常驻占位，未选中时透明——文字不动，只换颜色 */
+#toolbar .menu_item.checked::before{content:"\2714  "}
+#toolbar .menu_item.unchecked::before{content:"\2714  ";color:transparent}
+/* 手机端隐藏「卡牌自动展开」：触摸没有 hover，开关无意义（PoG 同款思路——
+ * 它的设置菜单 #stack_menu 在 ≤600px 直接不显示；我们 ≤900px 收起该单项） */
+@media(max-width:900px){#rm_spread{display:none}}
+.banner{font-size:11px;color:#555;white-space:nowrap}
+/* 顶栏染国家色（header.seat，由 play.js applySeatColor 添加）：
+   浅色调底 → 深色文字保持可读；按钮 / act-hint / bdinfo 自带浅底不受影响 */
+header.seat .act-head{color:#222}
+header.seat .action-panel button.more{color:#333;background:rgba(0,0,0,.07)}
+
+aside{background-color:white;padding:4px 6px;overflow:hidden}
+/* 参考入口已全部搬到顶栏（rulesTopBtn / refDeckTopBtn / refHelpTopBtn，见 play.js ensureTopBtns） */
+/* 座位：沿用平台（=PoG）网格样式，国家色整行染满；线上元素 id 为 role_UK 等 */
+#roles .role{border-left:4px solid transparent}
+#roles #role_UK{border-left-color:#b03a2e;background:#b03a2e;color:#fff}
+#roles #role_FR{border-left-color:#1d4e89;background:#1d4e89;color:#fff}
+#roles #role_US{border-left-color:#666;background:#666;color:#fff}
+#roles #role_IT{border-left-color:#1e7a3c;background:#1e7a3c;color:#fff}
+#roles #role_JP{border-left-color:#8a6a1d;background:#8a6a1d;color:#fff}
+#roles #role_Observer{border-left-color:#999;background:#e9e9e9;color:#333}
+/* 平台默认的黑色用户名链接 / 银底信息条在深色行上需要覆写 */
+#roles #role_UK .role_user a,#roles #role_FR .role_user a,#roles #role_US .role_user a,
+#roles #role_IT .role_user a,#roles #role_JP .role_user a{color:#fff}
+#roles .role_info{color:#000}
+/* 自己的座位：黑色描边标识，不覆盖国家底色 */
+#roles .role.me{box-shadow:inset 0 0 0 2px #000}
+/* 单人局：AI 补位国家状态带（这些国家没有座位，不会出现在 #roles 里）
+ * 平台给 aside 定死 3 行（links/roles/log）；links 已搬到顶栏，所以这里恢复成
+ * roles / aiPanel / log 三行并显式指定行号，否则 aiPanel 会被挤到日志下面 */
+aside{grid-template-rows:auto auto minmax(0,1fr)}
+#aiPanel{grid-row:2}
+#log{grid-row:3}
+#aiPanel{margin:2px 0 4px;border:1px solid #cfd6de;background:#f7f9fb}
+#aiPanel .ai-head{font-size:11px;font-weight:700;color:#40566d;background:#e8eef5;
+	padding:2px 6px;border-bottom:1px solid #d5dde6;letter-spacing:.5px}
+#aiPanel .ai-row{padding:2px 6px 3px;font-size:11.5px;
+	border-left:3px solid transparent;border-bottom:1px solid #eef2f6}
+#aiPanel .ai-row:last-child{border-bottom:0}
+#aiPanel .ai-top{display:flex;align-items:center;gap:4px;line-height:15px}
+#aiPanel .ai-nat{font-weight:700}
+#aiPanel .ai-tag{font-size:9px;font-weight:700;color:#fff;background:#7b8794;border-radius:2px;
+	padding:0 3px;line-height:13px}
+#aiPanel .ai-stat{color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:14px}
+#aiPanel .ai-vp{font-weight:700;color:#8a6a1d;margin-left:auto}
+#log{flex:1;overflow:auto;font-size:11.5px;line-height:1.55;color:#222;
+	background:whitesmoke;border:1px solid #ccc;padding:4px 6px;min-height:0}
+#log .logline{padding:1px 0}
+#log .logcard{color:#1d4e89;text-decoration:underline dotted;cursor:pointer}
+/* 日志行内国家名（各国家色，内联注入）/ 地区名（游戏内容色，内联注入） */
+#log .log-nat{font-weight:700}
+#log .logcard .log-nat,#log .logcard .log-rg{font-weight:inherit}
+#log .logcard:hover{background:rgba(29,78,137,.12)}
+#log .hl{color:#8a6a1d;font-weight:700}
+#log .turn{color:#1d4e89;font-weight:700;margin-top:4px}
+/* POG 风格回合开始横条：整行国家色底（背景色由 play.js 按国家内联注入），白字 */
+#log .turnbar{color:#fff;font-weight:700;padding:3px 6px;margin-top:6px;
+	border:1px solid rgba(0,0,0,.35);border-radius:2px;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+#log .end{color:#b03a2e;font-weight:700}
+.logcard-tip{position:fixed;z-index:760;display:none;pointer-events:none;background:#fff;border:1px solid #b9a580;border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:5px;max-width:240px}
+.logcard-tip .lct-img{display:block;width:220px;height:auto;border-radius:3px}
+
+/* 聊天室名字 chip：平台默认按【座位号】上色（.player_1 红 / .player_2 绿 / .player_3 蓝…，
+ * 与加入顺序有关，与国家色无关）。chip 的 class 是 "user <角色名> player_N"，
+ * 用双类选择器（特异性 1,2,0）压过平台的单类（1,1,0），按国家统一上色。 */
+#chat_text .user.UK{background-color:#b03a2e;color:#fff}
+#chat_text .user.FR{background-color:#1d4e89;color:#fff}
+#chat_text .user.US{background-color:#666666;color:#fff}
+#chat_text .user.IT{background-color:#1e7a3c;color:#fff}
+#chat_text .user.JP{background-color:#8a6a1d;color:#fff}
+/* 观众 chip（class 只有 "user"、无国家名）与美国灰区分：白底灰字细边。
+ * 视觉语言：实色 pill = 参战方；描边白底 = 旁观者。:not() 四项把参战方排除掉，
+ * 特异性 (1,5,0) 压过平台默认 (1,1,0)。 */
+#chat_text .user:not(.UK):not(.FR):not(.US):not(.IT):not(.JP){
+	background:#fff;color:#777;border:1px solid #bbb
+}
+
+main{position:relative;overflow:auto;background:slategray}
+/* 固有尺寸必须在 client.js 初始化前就存在（Board.init 要等 WS players 消息），
+ * 否则平台读到的 map_w/map_h 为 0，初始适配不触发，地图只显示一角 */
+#map{
+	position:relative;width:2550px;height:1710px;
+	background:url(art/board.jpg) center/100% 100% no-repeat;
+	user-select:none;
+	transform-origin:0 0;
+}
+
+/* ---------- 可点格子（地图内：CSS px = 棋盘 px × 0.3） ---------- */
+.bd-cell{position:absolute;border-radius:2px;transition:box-shadow .1s,background .1s;cursor:default}
+.bd-cell:hover{box-shadow:0 0 0 2px cyan inset;background:rgba(255,255,255,.14);cursor:pointer}
+.bd-cell.hp{border-radius:0}
+.bd-cell.hp:hover{box-shadow:none;background:rgba(255,255,255,.14);cursor:default}
+.bd-cell.demob:hover{background:rgba(255,255,255,.10)}
+/* 可部署/可移动的高亮 */
+.bd-cell.legal{box-shadow:0 0 0 3px lime inset;
+	background:rgba(50,205,50,.22);cursor:pointer}
+.bd-cell.legal::after{content:"部署";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+	color:#fff;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000,0 0 4px #000}
+.bd-cell.legal.move{box-shadow:0 0 0 3px cyan inset;background:rgba(0,255,255,.22)}
+.bd-cell.legal.move::after{content:"移动";color:#fff;font-size:13px;text-shadow:0 1px 3px #000,0 0 4px #000}
+/* two_regions 选区：黄色「选此区」（Orlando 事件让玩家点两个区域） */
+.bd-cell.legal.pick{box-shadow:0 0 0 3px yellow inset;background:rgba(255,255,0,.22)}
+.bd-cell.legal.pick::after{content:"选此区";color:#fff;font-size:13px;font-weight:800;
+	text-shadow:0 1px 3px #000,0 0 4px #000}
+/* 同区其余格子只做淡高亮，避免整屏都是"选此区"字样 */
+.bd-cell.legal.pick-dim{box-shadow:0 0 0 2px yellow inset;background:rgba(255,255,0,.10);cursor:pointer}
+/* 已选中的区域 */
+.bd-cell.picked{box-shadow:0 0 0 3px pink inset;background:rgba(255,192,203,.25);cursor:pointer}
+.bd-cell.picked::after{content:"已选";color:#fff;font-size:15px;font-weight:800;
+	text-shadow:0 1px 3px #000,0 0 4px #000}
+.bd-cell.uprising{box-shadow:0 0 0 1.5px lightcoral inset;background:rgba(255,107,107,.12)}
+.bd-upflag{position:absolute;z-index:28;font-size:20px;font-weight:800;color:#000;
+	background:lightcoral;border:1px solid black;border-radius:4px;display:flex;
+	align-items:center;justify-content:center;pointer-events:none}
+/* 起义预告：动荡标记下方的受影响议题标注（实时计算，随每次更新刷新）
+ * v99 用户要求放大：字号 11→20、行高 26、内边距加厚；宽度改由内容撑开（board.js 只钉左端 + 居中位移）
+ * 注意棋盘整体会被平台缩放（桌面约 0.5–0.6），所以视觉字号 ≈ 20×缩放；11px 时视觉只有 6px 上下 */
+.bd-uppreview{position:absolute;z-index:27;font-size:20px;font-weight:700;color:#000;
+	background:lightcoral;border:1px solid black;border-radius:4px;
+	padding:3px 11px;white-space:nowrap;pointer-events:none;text-align:center;line-height:26px}
+/* 1.1.2：动荡 1–2 列（规则上不会起义）的降级预告——同一句话，暗红半透明 + 小一档，
+ * 平时就给出"这张卡在这个区最可能被颠覆"的提示，又不跟 ≥3 列的醒目红条抢注意力 */
+.bd-uppreview.dim{font-size:18px;line-height:23px;font-weight:600;padding:2px 10px;
+	color:#333;background:gainsboro;border-color:#333}
+
+/* ---------- 卡牌 ---------- */
+.bd-card{position:absolute;border-radius:2.5px;overflow:hidden;border:1px solid black;
+	transition:transform .1s;background:#efe6cc}
+.bd-card img{display:block;width:100%;height:100%;object-fit:fill}
+.bd-card[data-arg]{cursor:pointer}
+.bd-card[data-arg]:hover{transform:scale(1.015);z-index:40}
+.bd-card.focus{box-shadow:0 0 0 3px cyan;z-index:41}
+.bd-card.faded{opacity:.85}
+.bd-card.pool{opacity:.92}
+.bd-card.picked{box-shadow:0 0 0 2px pink}
+.bd-card.strat{background:#0e1714;box-shadow:0 0 0 2px thistle}
+
+/* 结算区扇形卡 */
+.bd-card.settled{border-radius:1.5px}
+.bd-card.settled:hover{transform:none;z-index:60!important}
+.bd-card.settled img{position:absolute;left:0;top:0;object-fit:cover;object-position:left center}
+/* v107：字号 7→10。flex 结构——名字 .t 省略号截断、VP★ 的 b 固定不缩：
+ * 窄条只有 69px 宽装不下全长，完整名走悬浮提示 / 点击展开 / 🔍 速览清单
+ * v111：10→12（用户 10-26「已结算区那些条偏小，尤其上下方向」，同时行距 190→215）
+ * v118：12→14——卡宽自适应后卡条最宽 460 逻辑单位（138px），名字基本读得全，
+ * 不用再靠省略号截断；卡条变宽，字号跟着上抬才不显得空 */
+.bd-card.settled .bd-tag{position:absolute;left:0;right:0;bottom:0;background:rgba(8,14,11,.88);
+	color:#f4ecd2;font-size:14px;line-height:1.2;padding:2px 3px;display:flex;align-items:baseline;
+	gap:3px;overflow:hidden}
+.bd-card.settled .bd-tag .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-card.settled .bd-tag b{color:whitesmoke;flex:0 0 auto}
+/* 原地展开（仿 PoG stack focus）：窄条放大为全尺寸卡面。
+ * z-index 必须 !important 且声明在 :hover 之后——.settled:hover 带了 60!important，
+ * 不压过去的话鼠标停在展开卡上时它会掉到自己的高亮框（64）下面。 */
+.bd-card.settled.spread{z-index:65!important}
+.bd-card.settled.spread .bd-tag{display:none}
+/* PoG #focus 同款高亮框：垫在展开卡下面，pointer-events:none 不抢点击 */
+.bd-focusbox{position:absolute;border:2px solid black;border-radius:3px;pointer-events:none;
+	box-shadow:0 0 0 2px cyan;z-index:64}
+.bd-card.nat-uk{outline:2px solid #d94b3a;outline-offset:-2px}
+.bd-card.nat-fr{outline:2px solid #4f8fd0;outline-offset:-2px}
+.bd-card.nat-us{outline:2px solid #e6e6e6;outline-offset:-2px}
+.bd-card.nat-it{outline:2px solid #45b06a;outline-offset:-2px}
+
+/* 卡下沿信息条（v107：14→15，与棋盘数字同方向微增）
+ * v1.0.6：条高是**棋盘单位**（BARH 75/52 经 px() ×0.3 → 22.5/15.6px），
+ * 而条内字号/木块是 **CSS px**——旧值 17px 字 + 40px 木块塞在 22.5px 条里，
+ * 实测木块上下各裁 ~4px（只露 55%，方块变扁条），事件条卡名上下各切 ~2px。
+ * 修法：条内元素全部收进内容区——议题条 padding 3→1、木块 40→18、数字 18→16；
+ * 事件条单独（.event）padding 0 + 字号 14。BARH / 槽位 / 字号档全部不动。 */
+.bd-bar{position:absolute;display:flex;align-items:center;gap:4px;
+	background:whitesmoke;
+	color:#1a1a1a;font-size:17px;line-height:1.15;padding:1px 6px;letter-spacing:.01em;pointer-events:none;
+	border-radius:0 0 2.5px 2.5px;border:1px solid black;z-index:25;
+	white-space:nowrap;overflow:hidden}
+/* 事件条只有卡名一行、条高更窄（52 单位 = 15.6px）：去掉垂直 padding 并降一档字号 */
+.bd-bar.below.event{font-size:14px;line-height:1;padding:0 6px}
+.bd-bar b{color:#1a1a1a;font-weight:700}
+/* v111：信息条挂进卡片内部（.in），贴卡内可见底边——但卡面满幅导致条压住卡面下缘。
+   v116：信息条改为卡片正下方的独立一条（.below），作为同层兄弟节点、不在卡框内。
+   v117：议题卡保持满幅不缩小，信息条由 at() 内联定位于卡正下方（c[1]+h/2+bh/2 起、高 bh），
+   落在"卡与下一张卡之间"的空隙里（等候室纵向间隙 75），v119：议题条高 75（正好贴到下一张卡边缘）、事件条 52，字体 15→17 更饱满，不压卡面也不压下一张卡；
+   z-index 不抬高，避免盖住无关卡。 */
+.bd-bar.below{box-sizing:border-box;border-top:1px solid black;
+	z-index:auto}
+/* 卡名可缩（挤不下时省略号），VP 星与木块不缩——多国影响力时数字曾被裁掉（v94 实测） */
+.bd-bar .bar-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bd-bar .bar-vp{flex:0 0 auto}
+/* 议题影响力框（v1.1.1）：从卡下信息条移到卡右侧，四国各一行、0 值行降透明度。
+ * 框宽/间隙/高是**棋盘单位**（board.js 的 INFP，经 px() ×0.3）；框内木块与数字按 em
+ * 从 board.js 内联的 font-size（CSS px）派生——两者单位不同，改的时候别混。 */
+.bd-inf{position:absolute;z-index:24;box-sizing:border-box;display:flex;flex-direction:column;
+	background:whitesmoke;
+	border:1px solid black;border-radius:3px;padding:1px 2px;
+	pointer-events:none;overflow:hidden}
+.bd-inf-row{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;gap:.1em}
+.bd-inf-row img{width:1.15em;height:1.15em;display:block}
+.bd-inf-row b{font-size:1em;line-height:1;font-weight:800;color:#1a1a1a;
+	min-width:1em;text-align:center}
+.bd-inf-row.zero{opacity:.3}
+.bd-bar .pickdot{margin-left:6px;font-size:11px;color:#1e7a3c}
+.bd-bar .tokdots{margin-left:4px;display:inline-flex;gap:2px;vertical-align:middle}
+.bd-bar .tokdots i{font-style:normal;font-size:9px;width:12px;height:12px;border:1px solid black;
+	border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#efe6cc;color:#333}
+
+/* 战略卡已选条 */
+.bd-rib{position:absolute;z-index:26;color:#12100a;font-size:12px;font-weight:700;
+	writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;border-radius:1.5px 0 0 1.5px;
+	border:1px solid black}
+
+/* ---------- 棋子 ---------- */
+.bd-tok{position:absolute;pointer-events:none;z-index:22}
+.bd-tok.marker{z-index:24}
+.bd-tok.poolcube{opacity:.95}
+.bd-tok.oncard{z-index:26}
+.bd-tok.dim{opacity:.55}
+.bd-tok.demob{opacity:.95;z-index:23}
+/* 起义并列的「决定者」标记（规则书 §13.3a：议题并列最多 → 该区域军队最靠左者选受影响者）。
+ * 环是独立 div：给 .bd-tok（img）加 border/圆角会把圆片贴图本身裁掉。 */
+.bd-chring{position:absolute;box-sizing:border-box;border:3px solid whitesmoke;border-radius:16px;
+	z-index:23;pointer-events:none;box-shadow:0 0 0 1px black}
+/* 1.1.3：平时（还没进选择窗口）的「并列追责·谁说了算」提示——同一枚圆片上的淡金环：
+ * 细一档、半透明、不闪、不带字；真进 uprising_choose_player 才换成亮环 +「决定」标签 */
+.bd-chring.prev{border-width:2px;border-color:gainsboro;
+	box-shadow:0 0 0 1px black}
+.bd-chtag{position:absolute;z-index:29;display:flex;align-items:center;justify-content:center;
+	font-size:16px;line-height:1.05;font-weight:800;letter-spacing:.05em;color:#000;
+	background:#fff;border:1px solid black;border-radius:2px;
+	pointer-events:none;white-space:nowrap}
+/* 1.1.4：平时那一档也带「决定」二字（只是压暗）——单画一个金圈会被读成"选中/可动" */
+.bd-chtag.prev{color:#333;background:gainsboro;
+	border-color:#333}
+
+/* ---------- 牌堆 ---------- */
+.bd-pile{position:absolute;border-radius:3px;background-size:100% 100%;background-repeat:no-repeat;
+	border:1px solid black;display:flex;flex-direction:column;align-items:center;justify-content:center;
+	color:#1a1a1a;overflow:hidden}
+/* 数量徽章：左上角（右上角是牌堆「速览」🔍 按钮的位置，v78 加按钮时没避开，
+ * 把牌面上直接显示的张数盖住了——用户 10-24 反馈）。v107：选择器从
+ * .bd-pile .bd-pilen 改为独立类——议题弃牌堆扇形（真实卡面）也要在左上角
+ * 别一个同款徽章，那不是 .bd-pile 的子元素；pointer-events:none 保证徽章
+ * 不挡扇形弃牌堆的取牌点击。字号 15→21、药丸 20→30。 */
+.bd-pilen{position:absolute;left:2px;top:2px;min-width:30px;height:30px;font-size:21px;
+	font-weight:700;color:#000;line-height:30px;text-align:center;background:wheat;
+	border:1px solid black;border-radius:0;padding:0 5px;pointer-events:none}
+/* 牌堆底条（牌名）。v107：选择器同样改为独立类——议题弃牌堆下方那个同名标签
+ * 是层里的独立元素，旧后代选择器从未命中，一直以默认字号裸显（无深色底） */
+.bd-pilelb{position:absolute;left:0;right:0;bottom:0;font-size:12px;color:#1a1a1a;
+	text-align:center;background:whitesmoke;border:1px solid black;padding:2px 0}
+.bd-slot{position:absolute;border:1px dashed black;border-radius:3px;
+	display:flex;align-items:center;justify-content:center}
+.bd-slot .sl{font-size:12px;color:#333;letter-spacing:.06em}
+/* 战略卡池张数提示（替代原来的"战略牌堆"假牌堆，v96；v107 字号 11→12） */
+.bd-stratcount{position:absolute;text-align:center;font-size:12px;color:#1a1a1a;
+	background:whitesmoke;border:1px solid black;border-radius:2px;
+	padding:3px 0;pointer-events:none;z-index:20;white-space:nowrap}
+/* 官方单人局（§20）：幸福度轨道下方的势力值汇总条（v103） */
+.bd-solo20{position:absolute;text-align:center;font-size:22px;font-weight:700;color:#1a1a1a;
+	background:wheat;border:1px solid black;border-radius:4px;
+	padding:4px 0;pointer-events:none;z-index:20;white-space:nowrap;letter-spacing:.03em}
+
+/* ---------- 棋子池 ---------- */
+.bd-pool{position:absolute;border-radius:16px;background:whitesmoke;
+	border:1px solid black;z-index:19;pointer-events:none}
+.bd-pool.dim{background:gainsboro;border-color:#666}
+.bd-pool.active{border-width:2px;background:wheat;
+	box-shadow:0 0 0 2px thistle}
+
+/* 池内数字（v107：14→22，耗尽池不再缩号只降透明度） */
+.bd-count{position:absolute;text-align:center;font-size:22px;font-weight:700;color:#1a1a1a;
+	pointer-events:none;z-index:25;line-height:1;
+	display:flex;align-items:center;justify-content:center}
+.bd-count.dim{color:#555;font-size:22px;opacity:.9}
+
+/* ---------- HUD（药丸已废弃：回合/行动者→顶栏 act-head，VP→侧栏 .vp-chip） ---------- */
+.vp-chip{display:inline-block;margin-left:6px;padding:1px 6px;font-size:10.5px;line-height:1.4;
+	border-radius:0;background:thistle;color:#000;font-weight:700;letter-spacing:.02em}
+.role .vp-chip{float:right}
+
+/* ---------- 动作条（顶栏横向单行） ---------- */
+/* 动作条：PoG 立体按钮（gainsboro 底 + 白/深灰斜面包边 + 黑描边） */
+.action-panel{display:flex;flex-direction:row;align-items:center;gap:5px;
+	flex-wrap:wrap;overflow:visible;flex:1 1 auto;min-width:0;order:0;
+	padding:3px 4px;border-top:none;background:transparent}
+.action-panel.hidden{display:none}
+.action-panel .act-head{flex:0 0 auto;font-size:11px;letter-spacing:.06em;color:#333;
+	font-weight:700;white-space:nowrap;padding-right:2px}
+.action-panel .act-hint{flex:0 0 auto;font-size:11px;color:#1d4e89;line-height:1.4;
+	padding:3px 9px;background:#fff;border:1px dashed #999;border-radius:3px;
+	white-space:normal;max-width:100%;overflow:visible}
+.action-panel .act-hint b{color:#000}
+.action-panel .bdinfo{flex:0 0 auto;font-size:11px;color:#000;padding:3px 8px;border:1px solid #999;
+	background:#fff;border-left:4px solid tan;white-space:nowrap}
+.action-panel button{flex:0 0 auto;width:auto;text-align:center;font-size:12px;padding:4px 11px;cursor:pointer;
+	background-color:gainsboro;border:2px solid;border-color:white darkgray darkgray white;
+	color:#000;outline:1px solid black;line-height:18px;white-space:nowrap;
+	touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.action-panel button:hover{background-color:#e8e8e8}
+.action-panel button:active{border-color:darkgray white white darkgray}
+.action-panel button.primary{background-color:#ffe9a8;font-weight:700}
+.action-panel button.primary:hover{background-color:#ffdf7e}
+/* 必选（政治）/ 可选（军事）标签：规则书 mandatory Political / optional Military */
+.action-panel .tag{display:inline-block;font-size:10px;line-height:1;padding:2px 5px;margin-right:5px;
+	border-radius:2px;background:#8a6a1d;color:#fff;font-weight:400;vertical-align:1px}
+.action-panel .tag.opt{background:#8d8d8d}
+/* 分组标签：必选行动（N 选一）/ 可选行动 */
+.action-panel .grp{flex:0 0 auto;font-size:11px;font-weight:700;color:#5a4614;white-space:nowrap;padding-left:6px}
+.action-panel button.more{background:none;border-style:dashed;color:#555;text-align:center;outline:none}
+
+/* 竞价面板 */
+.bidbox{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;background:#fff;border:1px solid #ccc;padding:6px}
+.bidbox label{display:flex;align-items:center;gap:4px;font-size:11px;color:#222}
+.bidbox select{background:#fff;color:#000;border:2px solid;border-color:white darkgray darkgray white;
+	outline:1px solid black;padding:2px 4px;font-size:12px}
+/* 谈判交易面板：标题通栏 + 说明文字 */
+.dealbox{gap:6px 10px}
+.dealbox .deal-h{flex:1 1 100%;font-size:11px;font-weight:700;color:#6d5417}
+.dealbox ~ .act-hint{flex:1 1 100%;font-size:10.5px;color:#777;margin-top:2px}
+/* 回收面板的"撤回某区军队"开关态 */
+#actionbar button.on{background:wheat;border-color:#8a6a1d;font-weight:700}
+
+/* ---------- 菜单 ---------- */
+menu.popup{position:fixed;margin:0;padding:0;list-style:none;background:white;
+	border:1px solid black;box-shadow:2px 2px 4px #0004;z-index:999;min-width:160px;max-width:250px}
+menu.popup li{padding:4px 12px;font-size:12.5px;color:#000;cursor:pointer;white-space:nowrap}
+menu.popup li:hover{background:#0001}
+menu.popup li.title{text-align:center;font-weight:700;background:gainsboro;border-bottom:1px solid black}
+
+/* ---------- 卡牌详情 ---------- */
+/* 卡牌详情：PoG 对话框（鞣色可拖拽头 + 白底 + 黑框 + 投影） */
+/* 参考面板：悬浮卡面预览（鼠标停在任意 [data-card] 行上浮出印刷卡面；纯只读不挡点击）
+ * 层级：.rf/.cv 是 700，这里要压在面板上但不能压过 .bd-tip(999) */
+.rf-tipcard{position:fixed;z-index:920;display:none;pointer-events:none;padding:4px;
+	background:#fffdf5;border:1px solid #b9a06a;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.rf-tipcard img{display:block;width:224px;height:auto;border-radius:3px}
+.cv{position:fixed;inset:0;z-index:700;background:#0004}
+.cv-box{position:fixed;display:grid;grid-template-rows:min-content 1fr;gap:0;
+	width:min(760px,94vw);max-height:88vh;
+	background:white;border:1px solid black;box-shadow:0 4px 8px rgba(0,0,0,.5);z-index:701}
+.cv-head{display:flex;align-items:center;gap:8px;background:tan;border-bottom:1px solid black;
+	padding:3px 6px;cursor:move;user-select:none}
+.cv-title{font-size:13px;font-weight:700;color:#000;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-x{background:none;border:none;color:#000;font-size:16px;line-height:1;cursor:pointer;padding:0 4px;font-weight:700}
+.cv-x:hover{background:black;color:white}
+.cv-body{display:flex;gap:16px;padding:10px;overflow:hidden;min-height:0;background:floralwhite}
+.cv-img{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:center;max-width:38vw;overflow:auto}
+.cv-img img{max-height:60vh;max-width:100%;border:1px solid black;box-shadow:2px 2px 4px #0004;background:#fff}
+.cv-info{flex:1 1 260px;min-width:230px;overflow:auto;padding-right:4px}
+.cv-info h2{margin:0 0 2px;font-size:17px;color:#000;letter-spacing:.02em}
+.cv-info h2 span{font-size:12px;color:#666;font-weight:400;letter-spacing:0}
+.cv-meta{font-size:12px;color:#333;margin-bottom:8px}
+.cv-meta .warn{color:#b03a2e;font-weight:700}
+.cv-infl{font-size:12px;color:#1d4e89;margin-bottom:8px;font-weight:700}
+.cv-sec{font-size:12.5px;color:#1a1a1a;line-height:1.55;margin:7px 0;
+	background:#fff;border:1px solid #ccc;border-left:4px solid tan;padding:6px 10px}
+.cv-sec .k{display:inline-block;color:#8a6a1d;margin-right:8px;font-size:11px;letter-spacing:.06em;font-weight:700}
+.cv-opts{margin:6px 0;padding-left:0;list-style:none;counter-reset:o}
+.cv-opts li{padding:7px 10px;background:#fff;margin-bottom:5px;
+	border:1px solid #ccc;font-size:12px;line-height:1.45}
+.cv-opts li b{color:#000;display:block;font-weight:700}
+.cv-opts li em{font-style:normal;color:#555;font-size:11px}
+.cv-opts li.on{border-color:#8a6a1d;background:#ffe9a8}
+.cv-opts li.on b::after{content:" · 已选";color:#8a6a1d;font-size:10px;font-weight:700}
+/* 选项编号徽章：卡面选项列表与底部"选【】"按钮共用，和卡面印刷顺序一一对应 */
+.cv-opt-no{display:inline-block;width:17px;height:17px;line-height:17px;text-align:center;
+	border-radius:50%;background:#8a6a1d;color:#fff;font-size:11px;font-weight:700;
+	margin-right:5px;vertical-align:1px}
+.cv-opts li .cv-opt-no{background:#6d5417}
+.cv-opts li.on .cv-opt-no{background:#8a6a1d}
+.cv-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cv-actions button{padding:4px 12px;cursor:pointer;font-size:13px;line-height:22px;
+	background-color:gainsboro;border:2px solid;border-color:white darkgray darkgray white;
+	color:#000;outline:1px solid black;text-align:left}
+.cv-actions button:hover{background-color:#e8e8e8}
+.cv-actions button:active{border-color:darkgray white white darkgray}
+.cv-actions button em{display:block;font-style:normal;font-size:10.5px;color:#444;margin-top:0}
+.cv-actions button.primary{background-color:#ffe9a8;font-weight:700}
+.cv-actions button.primary:hover{background-color:#ffdf7e}
+.cv-actions button.primary em{color:#333}
+.cv-hint{font-size:11px;color:#666;align-self:center}
+
+/* ---------- 轻提示 ---------- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);z-index:750;
+	background:white;border:1px solid black;box-shadow:2px 2px 4px #0004;color:#000;
+	font-size:12px;padding:6px 14px;opacity:0;pointer-events:none;transition:.18s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 终局面板 ---------- */
+.endpanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:690;
+	background:white;border:1px solid black;box-shadow:0 4px 8px rgba(0,0,0,.5);
+	cursor:pointer;max-width:90vw}
+.endpanel .ep-title{font-size:16px;color:#000;letter-spacing:.04em;margin-bottom:0;
+	background:tan;border-bottom:1px solid black;padding:4px 10px;font-weight:700}
+.endpanel table{border-collapse:collapse;font-size:12.5px;margin:10px}
+.endpanel th,.endpanel td{border:1px solid #999;padding:4px 12px;text-align:center;color:#000}
+.endpanel th{background:gainsboro;color:#000;font-weight:700}
+.endpanel tr.win td{background:#ffe9a8;color:#000;font-weight:700}
+.endpanel .ep-sub{font-size:11px;color:#444;margin:0 10px 10px}
+
+/* ---------- 窄屏：侧栏由平台自动隐藏，仅做细节微调 ---------- */
+@media(max-width:900px){
+	/* 手机端顶栏改为单列三行：工具条 / 行动按钮（横向滚动） / 提示。
+	 * 原来按钮挤在右侧 208px 宽的第二列里竖着堆，header 被撑到 181px（占掉 1/5 屏）。
+	 * 现在按钮一行横排可滑动，header 稳定在 ~100px。 */
+	header{grid-template-columns:minmax(0,1fr);gap:2px 0;padding:2px 6px}
+	#toolbar{grid-column:1;grid-row:1}
+	#actionbar.action-panel{grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;
+		overflow-x:hidden;overflow-y:auto;gap:4px;padding:1px 0 3px;max-height:92px;align-content:flex-start;
+		-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+	#actionbar .act-head{flex:0 0 auto}
+	#actionbar button{flex:0 1 auto;white-space:nowrap}
+	#actions{grid-column:1;grid-row:3}
+	#prompt{grid-column:1;grid-row:4;padding:0 2px;max-height:6.2em;overflow-y:auto}
+	/* v100：原来 2.9em 只放得下 2 行，长提示（结算议题展开、事件说明）要滚动才能看完；
+	 * 改为随文本自适应、最多约 4 行——顶栏其余部分是固定高，prompt 高了整体就高，
+	 * 棋盘少几十像素换"提示不用滚动"，值得。 */
+	/* 手机端：整盘缩放下绿色部署格仅约 11px，手指点不中（"无法放置"）——
+	 * 用伪元素把合法格的触摸热区向外扩 6px（视觉不变，点击仍命中格子本身） */
+	.bd-cell.legal::after{content:"";position:absolute;left:-6px;top:-6px;right:-6px;bottom:-6px}
+	/* 平台已在 ≤800px 隐藏侧栏（工具栏卷轴图标切换），这里只做细节微调；
+	 * body 网格完全由平台 client.css 管理，不要在此覆盖 grid。 */
+	.banner{display:none}
+	#prompt{font-size:11px}
+	.cv-box{width:96vw;max-height:94vh;left:2vw!important;top:44px!important}
+	.cv-body{flex-direction:column;gap:8px;overflow:auto}
+	.cv-img{max-width:100%}
+	.cv-img img{max-height:36vh}
+	.cv-info{max-height:40vh;min-width:0}
+	.cv-actions button{font-size:12px;padding:4px 10px}
+	.endpanel{max-width:94vw}
+	.endpanel table{font-size:11px;margin:6px}
+	.endpanel th,.endpanel td{padding:3px 6px}
+	.sp{left:6px;right:6px;bottom:8px;transform:none;width:auto;max-width:none}
+	.sp-card{width:112px}
+}
+
+/* ---- 战略卡选择面板 / 抽二选一 / 弃牌堆取牌面板 ----
+ * v1.0.6：z-index 150 → 520。手机（≤400px）侧栏 aside 是 z-497 全屏浮层，
+ * 而抽二选一/取牌两个面板也用 .sp，旧值会被侧栏整个盖住、玩家看不到卡也点不了
+ * （动作条又故意不在这些状态渲染 choose）。与 #sp_panel 统一到 520。 */
+.sp{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:520;
+	background:white;border:1px solid black;box-shadow:0 4px 8px rgba(0,0,0,.5);
+	max-width:min(94vw,1100px)}
+.sp-head{font-size:13px;color:#000;margin:0;padding:4px 10px;letter-spacing:.02em;font-weight:700;
+	background:tan;border-bottom:1px solid black}
+.sp-sub{font-size:11px;color:#444;margin-left:8px;letter-spacing:0;font-weight:400}
+.sp-cards{display:flex;gap:10px;overflow-x:auto;padding:10px;background:floralwhite}
+.sp-card{width:150px;flex:0 0 auto;background:#fff;border:1px solid #999;
+	overflow:hidden;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.sp-card:hover{transform:translateY(-3px);box-shadow:2px 2px 4px #0004;border-color:#000}
+.sp-vp{float:right;color:#8a6a1d;font-size:12px}
+.sp-now{display:block;color:#8a6a1d;font-weight:700}
+.sp{cursor:default}
+#sp_panel{z-index:520}
+.sp-card img{display:block;width:100%;height:auto;border-bottom:1px solid #999}
+.sp-name{font-size:11.5px;color:#000;padding:4px 7px 2px;font-weight:700}
+.sp-cond{font-size:10px;color:#444;padding:0 7px 6px;line-height:1.4}
+
+/* ---- 快速跳转导航 ---- */
+#boardnav{position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:120;
+	display:flex;flex-direction:column;gap:4px}
+#boardnav button{width:38px;height:28px;font-size:11px;letter-spacing:.02em;cursor:pointer;
+	background-color:gainsboro;color:#000;border:2px solid;border-color:white darkgray darkgray white;
+	outline:1px solid black;padding:0}
+#boardnav button:hover{background-color:#e8e8e8}
+#boardnav button:active{border-color:darkgray white white darkgray}
+
+/* 议题卡/事件卡配色区分：纯色描边环；与 nat-* 国家配色正交；settled 已是竖向条不重染 */
+.bd-card.issue:not(.settled){box-shadow:0 0 0 3px chocolate}
+.bd-card.event:not(.settled){box-shadow:0 0 0 3px skyblue}
+/* 日志浮层（导航「日志」按钮打开；自包含，复用 .logline 样式） */
+.log-overlay{position:fixed;inset:0;z-index:600;background:#fffdf7;display:none;flex-direction:column;font-size:12px;line-height:1.5}
+.log-overlay .lo-head{flex:0 0 auto;display:flex;align-items:center;padding:8px 12px;gap:8px;background:tan;border-bottom:1px solid black;font-weight:700;color:#000;cursor:pointer}
+.log-overlay .lo-x{margin-left:auto;border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:#6b5433}
+.log-overlay .lo-x:hover{background:#000;color:#fff}
+.log-overlay .lo-body{flex:1 1 auto;overflow:auto;padding:6px 10px}
+.log-overlay .logline{padding:1px 4px;border-left:3px solid transparent;white-space:pre-wrap;color:#222}
+.log-overlay .logline.hl{font-weight:700}
+.log-overlay .logline.turnbar{background:#cfe;color:#000;border-left-color:#8a6a1d}
+.log-overlay .logline.turn{color:#8a6a1d}
+.log-overlay .logline.end{font-weight:700;border-top:1px solid #b9a580;margin-top:4px}
+/* 手机/窄屏：boardnav 移到右下角（底栏之上），避免遮挡顶栏动作条与 HUD。
+ * 必须放在基础规则之后——媒体查询不加特异性，仅靠源顺序覆盖。 */
+@media(max-width:900px){
+	#boardnav{left:auto;right:6px;top:auto;bottom:52px;transform:none;flex-direction:row;flex-wrap:nowrap;
+		width:auto;max-width:94vw;justify-content:flex-start;background:whitesmoke;
+		padding:3px;border-radius:4px;border:1px solid black}
+	#boardnav button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;height:26px;font-size:10px;padding:0 2px}
+}
+
+
+/* 终局面板关闭钮 + 标题抓手 */
+.endpanel .ep-x{position:absolute;right:4px;top:3px}
+.endpanel .ep-x button{background:none;border:none;color:#000;font-size:16px;font-weight:700;
+	cursor:pointer;line-height:1;padding:0 4px}
+.endpanel .ep-x button:hover{background:black;color:white}
+.endpanel .ep-title{cursor:move;user-select:none;padding-right:26px}
+
+/* 平台自动注入的 #actions 不用时别占位 */
+#actions:empty{display:none}
+
+/* ---------- 卡牌悬浮中文提示 ---------- */
+.bd-tip{position:fixed;z-index:500;pointer-events:none;display:none;
+	background:whitesmoke;color:#1a1a1a;border:1px solid black;
+	border-radius:5px;padding:5px 9px;font-size:12px;line-height:1.55;
+	max-width:340px;white-space:normal;
+	transform:translate(14px,14px)}
+.bd-tip b{color:#1a1a1a;font-weight:700}
+.bd-tip .sub{color:#555;font-size:11px}
+.bd-tip .warn{color:#b03a2e;font-weight:700}
+.bd-tip hr{border:none;border-top:1px solid black;margin:3px 0}
+
+/* ---------- 胜利点明细面板（菜单项；仿 PoG 记分表） ----------
+ * 四国并排成列，全部明细一次展完：不折叠、面板内不滚动（极端屏高才兜底滚动）。 */
+#vp_panel.vp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:700;
+	width:min(1000px,calc(100vw - 14px));max-height:94vh;overflow:auto;
+	background:#fffdf7;border:1px solid #4a3a26;border-radius:3px;color:#222;
+	box-shadow:0 6px 22px rgba(0,0,0,.45);font-size:12px}
+#vp_panel .vp-head{display:flex;align-items:baseline;gap:8px;padding:5px 8px 5px 10px;cursor:move;
+	background:tan;border-bottom:1px solid black;
+	font-weight:700;font-size:13px;color:#000;user-select:none;
+	position:sticky;top:0;z-index:1}
+#vp_panel .vp-head .sp-sub{font-size:11px;color:#5a4a30;font-weight:400;margin:0;
+	overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#vp_panel .vp-close{flex:0 0 auto;margin-left:auto;border:0;background:transparent;color:#6b5433;
+	font-size:16px;line-height:1;font-weight:700;cursor:pointer;padding:0 3px}
+#vp_panel .vp-close:hover{background:#000;color:#fff}
+#vp_panel .vp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:8px}
+#vp_panel .vp-col{min-width:0;background:#fff;border:1px solid #ddd3bd;border-top:3px solid #999;
+	border-radius:2px;padding:0 0 5px}
+#vp_panel .vp-col-h{display:flex;align-items:center;gap:5px;padding:4px 6px;
+	background:#f7f1e4;border-bottom:1px solid #e5dbc6;font-weight:700;font-size:12px}
+#vp_panel .vp-col-h b{margin-left:auto;font-size:15px}
+/* 名次并进列头（v95 取消顶部重复的总分横排） */
+#vp_panel .vp-col-h i{font-style:normal;font-size:10px;font-weight:400;color:#7a6746;margin-left:2px}
+#vp_panel .vp-col-h .vp-dot{width:9px;height:9px;border-radius:2px;border:1px solid rgba(0,0,0,.25);flex:0 0 auto}
+#vp_panel .vp-cat{padding:3px 6px 0}
+/* 分类明细默认全部展开；面板 max-height 限制 + 可滚动，无需折叠。点分类头可单独收起/展开 */
+#vp_panel .vp-cat-h{display:flex;align-items:baseline;padding-bottom:1px;font-weight:700;font-size:11px;color:#3a2f1c;
+	cursor:pointer;user-select:none
+	border-bottom:1px dotted #cbbd9f}
+#vp_panel .vp-cat-h b{margin-left:auto}
+#vp_panel .vp-cat-h::before{content:"▸";flex:0 0 auto;font-size:9px;color:#b3a68c;margin-right:3px;line-height:1}
+#vp_panel .vp-cat.open .vp-cat-h::before{content:"▾";color:#8a6a1d}
+#vp_panel .vp-cat.no-body .vp-cat-h{cursor:default}
+#vp_panel .vp-cat.no-body .vp-cat-h::before{content:"";width:9px}
+#vp_panel .vp-cat-h .vp-cat-n{font-style:normal;font-size:10px;font-weight:400;color:#a89a80;margin-left:5px}
+#vp_panel .vp-cat-h:hover{color:#000}
+#vp_panel .vp-cat-body{display:none}
+#vp_panel .vp-cat.open .vp-cat-body{display:block}
+#vp_panel .vp-it{display:flex;gap:6px;padding:1px 0 1px 6px;font-size:11px;line-height:1.45;color:#444}
+#vp_panel .vp-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vp_panel .vp-it b{flex:0 0 auto;color:#7a5a10}
+#vp_panel .vp-it.zero{color:#999}
+#vp_panel .vp-it.zero b{color:#999}
+#vp_panel .vp-empty{padding:16px;text-align:center;color:#888}
+/* 窄屏：两列并排（四国 2×2），字号略收 */
+@media(max-width:900px){
+	#vp_panel.vp{width:calc(100vw - 10px);max-height:92vh;font-size:11.5px}
+	#vp_panel .vp-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+	#vp_panel .vp-col-h{font-size:11px}
+	#vp_panel .vp-col-h b{font-size:13px}
+	#vp_panel .vp-cat-h{font-size:10.5px}
+	#vp_panel .vp-it{font-size:10.5px}
+}
+
+/* ---------- 顶栏「胜利点」按钮（齿轮旁，打开计分表） ---------- */
+/* 图标钮（v94 用户要求做 PoG 式图标）：视觉规则完全交给平台的
+   `#toolbar button`（44px 透明钮）+ `#toolbar button img`（36px 图标），
+   这里只补"面板打开"的按下态。图标 = art/icons/vp.svg（奖章+星）。 */
+#toolbar{display:flex;align-items:center;gap:5px}
+#toolbar button#vpBtn{position:relative}
+/* 面板打开时的"按下"态，点一下就能看出当前是否已展开 */
+#toolbar button#vpBtn.on{background-color:#0004}
+@media(max-width:600px){
+	#toolbar{gap:3px}
+}
+
+/* 手机（≤600px）：顶栏行动条里"第 N 回合 · X 行动"这段占 175px，把按钮整排挤出屏外；
+ * 提示行本身已经写明"X 的回合"，这里直接隐藏，按钮从最左边开始排。 */
+@media(max-width:600px){
+	#actionbar .act-head{display:none}
+	#actionbar button{font-size:11.5px;padding:5px 9px}
+}
+
+/* 日本幸福度标记已改用官方贴图 art/hap_jp.png（原版 Marker Happiness JP.png 缩放），
+ * 旧的「色片 + 日字」方案已废弃，样式一并移除。 */
+
+/* ============================================================================
+ * 参考面板（refs.js）：牌堆/弃牌堆 · 行动速查 · 议题卡统计
+ * 视觉沿用卡牌预览（tan 标题条 + 白底），只读面板，不参与对局交互
+ * ========================================================================== */
+.rf{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.28)}
+/* 必须有确定的 top/bottom（给出确定高度）与宽度，否则 grid 的 minmax(0,1fr) 行无法被约束，
+ * .rf-body 的 overflow:auto 就没有可滚动的高度——长内容（整副牌库、统计页）会撑出视口且无法滚动。
+ * left:0;right:0;margin:auto 让固定定位的盒子水平居中；拖拽时平台会写内联 left/top，right 因过度约束被忽略，不影响。 */
+.rf-box{position:fixed;top:6vh;bottom:6vh;left:0;right:0;margin:0 auto;
+	width:min(760px,94vw);
+	display:grid;grid-template-rows:min-content min-content minmax(0,1fr);
+	background:#fff;border:1px solid #000;box-shadow:0 4px 10px rgba(0,0,0,.5);z-index:701;overflow:hidden}
+/* 显式指定 grid-row：牌库页（deck 模式）没有 .rf-tabs，面板只有 head + body 两个子元素；
+ * 若依赖自动放置，.rf-body 会落到第 2 行（min-content）而非第 3 行（minmax(0,1fr)），
+ * 导致 body 被内容撑高、overflow:auto 永不触发、长内容被裁掉无法滚动。
+ * 显式把 body 钉在第 3 行，无论有无页签都能滚动。 */
+.rf-head{display:flex;align-items:center;gap:8px;background:tan;border-bottom:1px solid #000;
+	padding:3px 6px;cursor:move;user-select:none;grid-row:1}
+.rf-title{flex:1;font-size:13px;font-weight:700;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-x{background:none;border:none;color:#000;font-size:16px;line-height:1;cursor:pointer;padding:0 4px;font-weight:700}
+.rf-x:hover{background:#000;color:#fff}
+.rf-tabs{display:flex;gap:0;border-bottom:1px solid #c9b98d;background:#f6efdc;grid-row:2}
+.rf-tabs button{font:inherit;font-size:12px;padding:4px 12px;border:0;border-right:1px solid #ddd0ab;
+	background:none;color:#6d5417;cursor:pointer}
+.rf-tabs button:hover{background:#efe4c4}
+.rf-tabs button.on{background:#fff;font-weight:700;color:#000;box-shadow:inset 0 -2px 0 #8a6a1d}
+.rf-body{grid-row:3;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 12px;font-size:12px;color:#222;line-height:1.55}
+
+/* 概览数字 */
+.rf-tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin-bottom:8px}
+.rf-t{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #ddd0ab;
+	background:#fbf7ea;padding:5px 3px;border-radius:2px}
+.rf-t-n{font-size:18px;font-weight:800;color:#6d5417;line-height:1.1}
+.rf-t-t{font-size:11.5px;font-weight:700;color:#333}
+.rf-t-s{font-size:10px;color:#888}
+
+/* 分区与列表 */
+.rf-sec{margin-top:10px}
+.rf-sec-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#6d5417;
+	border-bottom:1px solid #e2d9bf;padding-bottom:2px;margin-bottom:5px}
+.rf-hint{font-weight:400;font-size:10.5px;color:#8a8a8a}
+/* 区块内二级小标题（战略卡「已选 / 未选走」） */
+.rf-subh{margin:7px 0 3px;font-size:11px;font-weight:800;color:#8a6a1d;
+	letter-spacing:.04em;border-left:3px solid black;padding-left:5px}
+.rf-subh:first-child{margin-top:0}
+.rf-hint2{font-weight:400;font-size:10px;color:#9a9a9a;margin-left:5px;letter-spacing:0}
+/* 本局没发出来的牌（留在盒中）：压暗，仍可点开看卡面 */
+.rf-list.rf-off .rf-row{opacity:.55}
+.rf-list.rf-off .rf-row:hover{opacity:1}
+.rf-empty{color:#999;font-size:11.5px;padding:4px 2px}
+.rf-list{display:flex;flex-direction:column;gap:1px}
+.rf-grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px}
+.rf-row{display:flex;align-items:baseline;gap:6px;width:100%;text-align:left;font:inherit;font-size:12px;
+	background:none;border:0;border-bottom:1px dotted #ececec;padding:2px 2px;cursor:pointer;color:#222}
+.rf-row:hover{background:#faf6ec}
+.rf-row b{font-weight:700}
+.rf-i{flex:0 0 20px;font-size:10.5px;color:#999;text-align:right}
+/* 条首放国名（战略卡「已选」）时放宽，别把三字国名挤到卡名上 */
+.rf-i.rf-nat{flex:0 0 36px;font-size:10.5px;color:#6d5417;font-weight:700}
+.rf-top{flex:0 0 auto;font-style:normal;font-size:9.5px;font-weight:700;color:#fff;background:#8a6a1d;
+	padding:0 3px;border-radius:2px;line-height:13px}
+.rf-sub{flex:1 1 auto;font-size:11px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-star{flex:0 0 auto;font-size:11px;color:#8a6a1d;font-weight:700}
+/* 战略卡即时得分为 0：压成灰色，别和"能拿分"的卡抢注意力 */
+.rf-star.rf-star0{color:#b9b9b9}
+
+/* 行动速查 */
+.rf-note{background:#fbf7ea;border:1px solid #e6dcc2;border-left:3px solid #8a6a1d;
+	padding:5px 8px;font-size:11.5px;color:#3d3d3d;margin-bottom:8px}
+.rf-card-block{border:1px solid #e0d6ba;margin:8px 0}
+.rf-h{background:#f4edda;border-bottom:1px solid #e0d6ba;padding:3px 8px;font-size:12.5px;font-weight:800;color:#4a3a12}
+.rf-tag{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#8a6a1d;
+	padding:0 4px;margin-right:6px;line-height:14px;border-radius:2px;vertical-align:1px}
+.act-opt .rf-tag{background:#1d4e89}
+.rf-act{padding:5px 8px 6px;border-bottom:1px dashed #e6dcc2}
+.rf-act:last-child{border-bottom:0}
+.rf-act-h{font-size:12.5px;font-weight:800;color:#000}
+.rf-act-en{font-weight:400;font-size:10.5px;color:#999;margin-left:6px}
+.rf-act dl{display:grid;grid-template-columns:76px 1fr;gap:1px 8px;margin:3px 0 0}
+.rf-act dt{font-size:11px;color:#8a6a1d;font-weight:700;text-align:right}
+.rf-act dd{margin:0;font-size:11.5px;color:#333}
+.rf-tip{margin-top:4px;font-size:11px;color:#1d4e89;background:#f2f6fb;border-left:3px solid #1d4e89;padding:2px 6px}
+.rf-ul{margin:2px 0 6px;padding-left:18px}
+.rf-ul li{font-size:11.5px;color:#333;margin:2px 0}
+
+/* 统计表 */
+.rf-tb{width:100%;border-collapse:collapse;font-size:11.5px}
+.rf-tb th{text-align:left;font-size:11px;font-weight:700;color:#6d5417;background:#f4edda;
+	border-bottom:1px solid #e0d6ba;padding:2px 5px;white-space:nowrap}
+.rf-tb td{border-bottom:1px solid #f0f0f0;padding:2px 5px;vertical-align:top}
+.rf-tb tr:hover td{background:#fdfaf1}
+.rf-tb .up{color:#1e7a3c}
+.rf-tb .dn{color:#b03a2e}
+.rf-bar{display:inline-block;width:56px;height:7px;background:#eee;vertical-align:middle;margin-right:4px}
+.rf-bar i{display:block;height:100%;background:#8a6a1d}
+.rf-tokens{display:flex;flex-wrap:wrap;gap:4px}
+.rf-tok{border:1px solid #e0d6ba;background:#fbf7ea;padding:1px 6px;font-size:11px;color:#333}
+.rf-tok b{color:#6d5417;margin-right:4px}
+.rf-chips{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 5px}
+.rf-chip{font:inherit;font-size:11px;padding:1px 7px;border:1px solid #d8cba8;background:#fff;
+	color:#6d5417;cursor:pointer;border-radius:9px}
+.rf-chip:hover{background:#faf6ec}
+.rf-chip.on{background:#8a6a1d;color:#fff;border-color:#8a6a1d;font-weight:700}
+.rf-cards td:last-child{width:auto}
+.rf-link{font:inherit;font-size:11.5px;font-weight:700;color:#1d4e89;background:none;border:0;padding:0;
+	cursor:pointer;text-decoration:underline dotted}
+.rf-link:hover{color:#b03a2e}
+.rf-mil{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:#b03a2e;
+	padding:0 3px;margin-left:3px;border-radius:2px;line-height:13px;vertical-align:1px}
+.rf-op{display:flex;gap:5px;line-height:1.45}
+.rf-op+.rf-op{margin-top:1px}
+.rf-op-i{flex:0 0 12px;color:#999;font-size:10px;text-align:right}
+.rf-op-l{flex:0 0 auto;color:#000}
+.rf-op-e{flex:1 1 auto;color:#777}
+
+@media(max-width:600px){
+	.rf-body{font-size:11.5px;padding:6px}
+	.rf-grid2{grid-template-columns:1fr}
+	.rf-act dl{grid-template-columns:64px 1fr}
+	.rf-op{flex-wrap:wrap}
+	.rf-op-e{flex-basis:100%;padding-left:17px}
+}
+
+/* 战略卡预览：逐条 VP 预估（口径同选卡面板 / 胜利点明细） */
+.cv-cond{display:flex;align-items:baseline;gap:8px;font-size:12.5px;line-height:1.6;
+	border-bottom:1px dotted #e6e0cd;padding:1px 0}
+.cv-cond span{flex:1;color:#1a1a1a}
+.cv-cond b{flex:0 0 auto;color:#1e7a3c;font-weight:800}
+.cv-cond b.zero{color:#999}
+.cv-cond-sum{border-bottom:0;border-top:1px solid #c9b98d;margin-top:2px;font-weight:700}
+.cv-cond-sum b{color:#8a6a1d}
+.cv-note{font-size:11px;color:#888;margin-top:3px}
+
+/* 官方玩家参考卡（原版 4 张卡面，refs.js 第三页签） */
+.rf-cardgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rf-cardfig{margin:0;border:1px solid #e0d6ba;background:#fbf7ea;padding:4px}
+.rf-cardfig figcaption{display:flex;flex-direction:column;gap:1px;padding:2px 2px 4px;
+	font-size:11.5px;font-weight:700;color:#4a3a12}
+.rf-cardfig .rf-hint{font-weight:400;font-size:10.5px;color:#8a8a8a;line-height:1.35}
+.rf-cardfig img{display:block;width:100%;height:auto;cursor:zoom-in;border:1px solid #c9b98d}
+@media(max-width:700px){.rf-cardgrid{grid-template-columns:1fr}}
+
+/* 齿轮菜单里的文档链接（play.js addDocLink 自建 <a>，不经过平台的前缀改写） */
+#toolbar details menu li a{display:block;color:inherit;text-decoration:none;margin:-2px -6px;padding:2px 6px}
+#toolbar details menu li a:hover{text-decoration:underline}
+/* 协议结束（房规）菜单项：常驻，非本人回合/表决期间置灰（play.js syncPactItem） */
+#toolbar details menu li[data-act="pact_end"]{margin-top:5px;border-top:1px solid rgba(0,0,0,.22);padding-top:5px}
+#toolbar details menu li[data-act="pact_end"].disabled{opacity:.45;cursor:not-allowed}
+
+/* 牌堆速览按钮：画在棋盘上每个牌堆右上角，点开只显示该类（board.js drawDeckButtons） */
+.bd-deckbtn{position:absolute;z-index:60;padding:0;margin:0;line-height:1;
+	display:flex;align-items:center;justify-content:center;
+	border:1.5px solid black;border-radius:16px;
+	background:whitesmoke;cursor:pointer;
+	transition:background .12s}
+@media (hover:hover){.bd-deckbtn:hover{background:#fff;border-color:#5d4726}}
+.bd-deckbtn:active{background:#e8d9bb}
+/* 触摸热区外扩：手机上棋盘缩到 0.62 也点得中 */
+.bd-deckbtn::after{content:"";position:absolute;left:-10px;top:-10px;right:-10px;bottom:-10px}
+/* 玩家已结算速览（每国结算区左上角那块空位）：直角方块代替圆角，
+ * 与牌堆的 16px 圆角速览钮区分开——同一个图标，不同的东西（v98） */
+.bd-setbtn{border-radius:0;border-width:2px;border-color:#000}
+
+/* 幸福度标记：保留原图，按规范不加投影/发光 */

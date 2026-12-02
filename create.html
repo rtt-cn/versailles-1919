@@ -1,0 +1,137 @@
+<label class="opt">
+	<b>游戏长度</b>
+	<select name="game_length">
+		<option value="normal">标准：冲刺终点上方 20 张（约 90 分钟）</option>
+		<option value="long">较长：15 张</option>
+		<option value="longer">更长：10 张（起始幸福度 22）</option>
+		<option value="longest">最长：5 张（起始幸福度 24）</option>
+	</select>
+</label>
+<label class="opt">
+	<b>行动顺序（顺时针环）</b>
+	<select name="turn_order">
+		<option value="random" selected>随机（默认）：本局随机一个环（谁先、谁挨着谁都不固定）</option>
+		<option value="default">固定：英→法→美→意（三人局英→法→美、二人局英↔法）</option>
+		<optgroup id="to-rings" label="指定环（仅官方单人局 solo20：环的最后一方就是你在本局执掌的国家）" style="display:none">
+			<option value="UK,FR,US">英→法→美→英（你执掌美国）</option>
+			<option value="US,UK,FR">美→英→法→美（你执掌法国）</option>
+			<option value="FR,US,UK">法→美→英→法（你执掌英国）</option>
+		</optgroup>
+	</select>
+</label>
+<details class="solo-group" id="grp-solo-me" style="display:none">
+	<summary>单人练习局选项（仅单人练习局 solo / solo4 / solo2 需要）</summary>
+	<label class="opt">
+		<b>练习局执掌国家</b>（三人局英/法/美、四人局英/法/美/意、二人局英/法；非法组合按英国处理）
+		<select name="solo_me" data-solo-field="solo_me">
+			<option value="UK">英国</option>
+			<option value="FR">法国</option>
+			<option value="US">美国</option>
+			<option value="IT">意大利（仅四人局可选）</option>
+		</select>
+	</label>
+	<p class="sub">剧本名以「单人」开头的都是<b>单人练习局</b>：只占 1 个座位，其余国家由 AI 自动行动，<b>执掌哪个国家用上方下拉选择</b>，其余规则与对应人数局完全一致（详见规则书 §20.11）。<br>
+	<b>注意</b>：练习局的 AI <b>不是</b>规则书 §20 的官方单人对手——没有势力值轨道、没有 PIV 评估、不会中途换方、胜利条件仍是常规多人计分（不是 20 分）。AI 的走法未经充分实测，仅用于练手和熟悉流程。</p>
+</details>
+<details class="solo-group" id="grp-solo-target" style="display:none">
+	<summary>官方单人局选项（仅官方单人局 solo20 需要）</summary>
+	<label class="opt">
+		<b>单人局目标分</b>
+		<select name="solo_target" data-solo-field="solo_target">
+			<option value="20">20 分（官方首局目标）</option>
+			<option value="25">25 分</option>
+			<option value="30">30 分</option>
+			<option value="15">15 分</option>
+			<option value="10">10 分</option>
+			<option value="5">5 分</option>
+		</select>
+	</label>
+	<p class="sub"><b>官方单人局（solo20，§20.1–20.10）</b>：不用战略卡，每方按 3 个势力战略图标计分；等候室只用 2 位；无日/意幸福度标记。三方材料<b>顺序可随机或自定</b>（用上方「行动顺序」选，需展开「指定环」选结尾非美国的环来改执掌方），你开局执掌<b>轮位最后的那一方</b>（默认 英→法→美 时即美国）；议题被颠覆时立即改控<b>势力值最低</b>的一方；你的势力回合开始时若势力值<b>唯一最高</b>（且三方都控制至少 1 个议题）得 1 分，达到目标分即获胜。bot 按官方优先级行动——bot 放置影响力的两个议题、事件执行、bot 并列时的取舍都<b>由你决定</b>。</p>
+</details>
+<p class="hint">在上方"剧本"中选择对局人数：四人局（英/法/美/意）、三人局（英/法/美）、二人局（英/法 + 中立美国）。<br>
+选了<b>单人练习局</b>，下方「单人练习局选项」会自动展开，用「练习局执掌国家」选你坐哪个国家；选了<b>官方单人局 solo20</b>，下方「官方单人局选项」会自动展开，可设目标分、并在「行动顺序」里展开「指定环」选你执掌哪一方。多人局无需理会这些单人选项。</p>
+
+<script>
+// 按所选剧本动态显隐单人局选项与显式行动环（渐进增强）。
+// 关键：单人选项组与指定环在 HTML 内联默认 display:none，因此即使平台不执行本脚本、
+// 或不展开 <details>，非单人局也绝不会露出单人选项；只有探测到「单人 / 官方单人」剧本时才显示。
+// 平台可能延迟渲染剧本下拉或以不同 name/id 命名，故持续轮询并在每次都按当前值重算。
+(function () {
+	try {
+		var PRACTICE = { solo: 1, solo4: 1, solo2: 1 };
+		var SOLO20 = { solo20: 1 };
+		// 隐藏 ≠ 不提交：`display:none` 的 <select> 照样进表单，平台房间页会把选项原样列出，
+		// 于是 solo20 房间出现「solo me=UK」、4p 房间出现「solo target=20」（用户 11-05 反馈）。
+		// 这里把无关字段的 name 摘掉 + disabled：FormData 与手写序列化两条路都拿不到它。
+		function setField(el, nm, on) {
+			if (!el) return;
+			if (on) {
+				if (!el.hasAttribute("name")) el.setAttribute("name", nm);
+				el.disabled = false;
+				return;
+			}
+			if (el.hasAttribute("name")) el.removeAttribute("name");
+			el.disabled = true;
+		}
+		function fieldOf(nm) {
+			return document.querySelector('[data-solo-field="' + nm + '"]')
+				|| document.querySelector('select[name="' + nm + '"]');
+		}
+		function apply(scen) {
+			var grpMe = document.getElementById("grp-solo-me");
+			var grpTg = document.getElementById("grp-solo-target");
+			var ring = document.getElementById("to-rings");
+			var isPractice = !!PRACTICE[scen];
+			var isSolo20 = !!SOLO20[scen];
+			if (grpMe) grpMe.style.display = isPractice ? "" : "none";
+			if (grpTg) grpTg.style.display = isSolo20 ? "" : "none";
+			if (ring) ring.style.display = isSolo20 ? "" : "none";
+			setField(fieldOf("solo_me"), "solo_me", isPractice);
+			setField(fieldOf("solo_target"), "solo_target", isSolo20);
+			// 「指定环」只在 solo20 有意义：切走后把残留的环值复位，免得 3 人环漏进 4 人局（会判非法）
+			if (!isSolo20) {
+				var to = document.querySelector('select[name="turn_order"]');
+				if (to && to.value !== "random" && to.value !== "default") to.value = "random";
+			}
+		}
+		// 探测平台渲染的剧本下拉（名字/ID 可能各异，多策略兜底）
+		function findScenarioSelect() {
+			var s = document.querySelector('select[name="scenario"]')
+				|| document.getElementById("scenario")
+				|| document.querySelector('select[id*="scenario" i]')
+				|| document.querySelector('select[name*="scenario" i]')
+				|| document.querySelector('select[data-role="scenario"]');
+			if (s) return s;
+			// 兜底：找选项值含已知剧本 id（4p/3p/2p/solo/solo4/solo2/solo20）的 select
+			var known = /^(\d+p|solo\d*|solo20)$/i;
+			var all = document.querySelectorAll("select");
+			for (var i = 0; i < all.length; i++) {
+				var opts = all[i].options;
+				for (var j = 0; j < opts.length; j++) {
+					if (known.test(opts[j].value)) return all[i];
+				}
+			}
+			return null;
+		}
+		var scenSel = null, tries = 0, bound = false;
+		function tick() {
+			if (!scenSel) scenSel = findScenarioSelect();
+			if (scenSel) {
+				apply(scenSel.value);            // 每次都按当前值重算（平台可能延迟设置值）
+				if (!bound) {
+					bound = true;
+					scenSel.addEventListener("change", function () { apply(scenSel.value); });
+					// 提交前再算一次：平台若用脚本改过剧本值（不触发 change）也能对上
+					var f = scenSel.form || (scenSel.closest && scenSel.closest("form"));
+					if (f) f.addEventListener("submit", function () { apply(scenSel.value); });
+				}
+				if (tries++ < 40) { setTimeout(tick, 200); return; }  // 前 ~8s 持续校准
+				return;
+			}
+			if (tries++ < 60) { setTimeout(tick, 200); }              // 最多 ~12s 等待平台渲染剧本下拉
+		}
+		if (document.readyState !== "loading") tick();
+		else document.addEventListener("DOMContentLoaded", tick);
+	} catch (e) {}
+})();
+</script>

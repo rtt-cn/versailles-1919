@@ -1,0 +1,39 @@
+<p><b>凡尔赛 1919</b>：1-4 人卡驱谈判游戏。扮演英国、法国、美国、意大利的领导人，在巴黎和会上就赔款、殖民地、国联、民族自决等议题互相博弈。</p>
+<p>每位玩家每回合必须执行一次政治行动（放置影响力 / 回收影响力 / 结算议题），可选执行一次军事行动（部署 / 复员）。结算议题会推进牌堆、触发会议事件与危机；区域起义可能颠覆你已控制的议题并引发竞价。</p>
+<p>终局按 控制议题 + 旗标战略标记 + 战略卡条件 + 国民幸福度排名 计分，最高分者获胜。</p>
+<p>本模块实现 4 人局（英/法/美/意）与 3 人局（英/法/美；意大利、日本为非玩家，仅记录幸福度）；另有 2 人局（英/法，美国中立代打，实验性，见规则书 §19）、单人练习局（<code>solo</code> / <code>solo4</code> / <code>solo2</code>，其余国家由 AI 行动）与官方单人局（<code>solo20</code>，规则书 §20.1–20.10 全量实装）。</p>
+<p>模块版本：<span id="aboutBuild">—</span></p>
+<p>📕 <a id="aboutRulesLink" href="rules-zh.html" target="_blank"><b>中文规则书（网页版）</b></a>（新窗口打开，建议开局前通读；对局页齿轮菜单内也有入口）　·　<a id="aboutRulesPdf" href="rules-zh.pdf" target="_blank">官方规则书 PDF（原版）</a>（出版方原版，<b>不含</b>模组新增的第 19、20 节；部分环境会转为下载）</p>
+<script>
+/* 介绍页（房间外）规则书/PDF 链接基准目录推导。
+ * 与对局页 play.js 的 MOD_BASE 兜底同款逻辑：平台把本页以 /ga/versailles-1919
+ * （无尾斜杠、无扩展名）形式 serve 时，若简单用 pathname.slice(0,lastIndexOf("/")+1)
+ * 会把 versailles-1919 当成"无扩展名文件"、取其所在目录 /ga/，拼出
+ * /ga/rules-zh.html → 404（即线上 "Cannot GET /rules-zh.html"）。
+ * 正确做法：pathname 不以 "/" 结尾且末段无 "." 时，把末段当目录处理（补 "/"），
+ * 有 "."（如 about.html 自身）则去掉末段取目录。这样无论平台以哪种形式加载
+ * 本页，base 都得到正确的模块目录 /ga/versailles-1919/。 */
+(function () {
+	var p = location.pathname
+	var base
+	if (/\/$/.test(p)) {
+		base = p
+	} else {
+		var last = p.slice(p.lastIndexOf("/") + 1)
+		base = last.indexOf(".") < 0 ? p + "/" : p.slice(0, p.lastIndexOf("/") + 1)
+	}
+	var a = document.getElementById("aboutRulesLink")
+	if (a) a.href = base + "rules-zh.html"
+	var b = document.getElementById("aboutRulesPdf")
+	if (b) b.href = base + "rules-zh.pdf"
+	// 版本号取 version.js 单一真源；用同一 base 拼相对路径，兼容平台 /ga/versailles-1919 两种 URL 形态
+	var v = document.getElementById("aboutBuild")
+	if (v) {
+		var s = document.createElement("script")
+		s.src = base + "version.js"
+		s.onload = function () { v.textContent = window.APP_VERSION || "?" }
+		s.onerror = function () { v.textContent = "读取失败" }
+		document.head.appendChild(s)
+	}
+})()
+</script>

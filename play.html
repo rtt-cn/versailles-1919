@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>凡尔赛 1919</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/common/client.css?v=1.1.6">
+<link rel="stylesheet" href="play.css?v=1.1.6">
+<script defer src="version.js?v=1.1.6"></script>
+<script defer src="/common/client.js?v=1.1.6"></script>
+<script defer src="data.js?v=1.1.6"></script>
+<script defer src="layout.js?v=1.1.6"></script>
+<script defer src="board.js?v=1.1.6"></script>
+<script defer src="play.js?v=1.1.6"></script>
+<script defer src="refs.js?v=1.1.6"></script>
+</head>
+<body>
+<header>
+	<div id="toolbar">
+		<details><summary><img src="/images/cog.svg" alt="menu"></summary><menu></menu></details>
+		<button id="vpBtn" type="button" title="胜利点明细（对局计分表，点击开关）" aria-pressed="false"><img src="art/icons/vp.svg" alt="胜利点明细"></button>
+	</div>
+	<div id="actionbar" class="action-panel"></div>
+	<div id="prompt"></div>
+	<div id="actions"></div>
+</header>
+
+<aside>
+	<div id="roles"></div>
+	<div id="aiPanel" hidden></div>
+	<div id="log"></div>
+</aside>
+
+<main data-min-zoom="0.35" data-max-zoom="2.2" data-pan-speed="1">
+	<div id="mapwrap"><div id="map"></div></div>
+</main>
+
+<div id="endpanel" class="endpanel" hidden></div>
+
+</body>
+</html>
